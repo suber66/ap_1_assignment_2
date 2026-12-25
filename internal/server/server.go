@@ -25,6 +25,7 @@ func New(s *store.Store) *Server {
 func (s *Server) routes() {
 	s.mux.HandleFunc("POST /data", s.CreatePair)
 	s.mux.HandleFunc("GET /data", s.GetPairs)
+	s.mux.HandleFunc("GET /data/{id}", s.FindPair)
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -53,4 +54,22 @@ func (s *Server) GetPairs(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(list)
+}
+
+func (s *Server) FindPair(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+
+	v, ok := s.store.GetOnePair(id)
+	if ok == false {
+		http.Error(w, "Can't find pair", http.StatusNotFound)
+		return
+	}
+
+	pair := model.Json{
+		Key:   id,
+		Value: v,
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(pair)
 }
