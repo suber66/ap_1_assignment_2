@@ -3,20 +3,26 @@ package server
 import (
 	"encoding/json"
 	"net/http"
+	"time"
 
 	"github.com/suber66/ap_1_assignment_2/internal/model"
 	"github.com/suber66/ap_1_assignment_2/internal/store"
 )
 
 type Server struct {
-	store *store.Store
-	mux   *http.ServeMux
+	store     *store.Store
+	mux       *http.ServeMux
+	requests  int64
+	handler   http.Handler
+	startedAt time.Time
 }
 
 func New(s *store.Store) *Server {
 	server := &Server{
-		store: s,
-		mux:   http.NewServeMux(),
+		store:     s,
+		mux:       http.NewServeMux(),
+		requests:  0,
+		startedAt: time.Now(),
 	}
 	server.routes()
 	return server
@@ -27,10 +33,12 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /data", s.GetPairs)
 	s.mux.HandleFunc("GET /data/{key}", s.FindPair)
 	s.mux.HandleFunc("DELETE /data/{key}", s.DeletePair)
+	s.mux.HandleFunc("GET /stats", s.CheckStats)
+	s.handler = s.countRequests(s.mux)
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	s.mux.ServeHTTP(w, r)
+	s.handler.ServeHTTP(w, r)
 }
 
 func (s *Server) CreatePair(w http.ResponseWriter, r *http.Request) {
@@ -85,4 +93,21 @@ func (s *Server) DeletePair(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header()
+}
+
+func (s *Server) countRequests(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		s.requests += 1
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (s *Server) CheckStats(w http.ResponseWriter, r *http.Request) {
+	resp := model.StatsResponse{
+		Requests:      s.requests,
+		Keys:          int64(len(s.store.GetAllPairs())),
+		UptimeSeconds: int64(time.Since(s.startedAt).Seconds()),
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(resp)
 }
