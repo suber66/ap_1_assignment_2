@@ -24,6 +24,7 @@ func New(s *store.Store) *Server {
 
 func (s *Server) routes() {
 	s.mux.HandleFunc("POST /data", s.CreatePair)
+	s.mux.HandleFunc("GET /data", s.GetPairs)
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -42,4 +43,14 @@ func (s *Server) CreatePair(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(pair)
+}
+
+func (s *Server) GetPairs(w http.ResponseWriter, r *http.Request) {
+	list := make([]model.Json, 0, len(s.store.GetAllPairs()))
+	for k, v := range s.store.GetAllPairs() {
+		list = append(list, model.Json{Key: k, Value: v})
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(list)
 }
