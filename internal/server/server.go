@@ -1,0 +1,45 @@
+package server
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/suber66/ap_1_assignment_2/internal/model"
+	"github.com/suber66/ap_1_assignment_2/internal/store"
+)
+
+type Server struct {
+	store *store.Store
+	mux   *http.ServeMux
+}
+
+func New(s *store.Store) *Server {
+	server := &Server{
+		store: s,
+		mux:   http.NewServeMux(),
+	}
+	server.routes()
+	return server
+}
+
+func (s *Server) routes() {
+	s.mux.HandleFunc("POST /data", s.CreatePair)
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	s.mux.ServeHTTP(w, r)
+}
+
+func (s *Server) CreatePair(w http.ResponseWriter, r *http.Request) {
+	var pair model.Json
+	if err := json.NewDecoder(r.Body).Decode(&pair); err != nil {
+		http.Error(w, "Wrong JSON body", http.StatusBadRequest)
+		return
+	}
+
+	s.store.Set(pair.Key, pair.Value)
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+	json.NewEncoder(w).Encode(pair)
+}
