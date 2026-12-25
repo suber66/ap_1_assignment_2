@@ -29,11 +29,11 @@ func New(s *store.Store) *Server {
 }
 
 func (s *Server) routes() {
-	s.mux.HandleFunc("POST /data", s.CreatePair)
-	s.mux.HandleFunc("GET /data", s.GetPairs)
-	s.mux.HandleFunc("GET /data/{key}", s.FindPair)
-	s.mux.HandleFunc("DELETE /data/{key}", s.DeletePair)
-	s.mux.HandleFunc("GET /stats", s.CheckStats)
+	s.mux.HandleFunc("POST /data", s.createPair)
+	s.mux.HandleFunc("GET /data", s.getPairs)
+	s.mux.HandleFunc("GET /data/{key}", s.findPair)
+	s.mux.HandleFunc("DELETE /data/{key}", s.deletePair)
+	s.mux.HandleFunc("GET /stats", s.checkStats)
 	s.handler = s.countRequests(s.mux)
 }
 
@@ -41,7 +41,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.handler.ServeHTTP(w, r)
 }
 
-func (s *Server) CreatePair(w http.ResponseWriter, r *http.Request) {
+func (s *Server) createPair(w http.ResponseWriter, r *http.Request) {
 	var pair model.Json
 	if err := json.NewDecoder(r.Body).Decode(&pair); err != nil {
 		http.Error(w, "Wrong JSON body", http.StatusBadRequest)
@@ -55,7 +55,7 @@ func (s *Server) CreatePair(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(pair)
 }
 
-func (s *Server) GetPairs(w http.ResponseWriter, r *http.Request) {
+func (s *Server) getPairs(w http.ResponseWriter, r *http.Request) {
 	list := make([]model.Json, 0, len(s.store.GetAllPairs()))
 	for k, v := range s.store.GetAllPairs() {
 		list = append(list, model.Json{Key: k, Value: v})
@@ -65,7 +65,7 @@ func (s *Server) GetPairs(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(list)
 }
 
-func (s *Server) FindPair(w http.ResponseWriter, r *http.Request) {
+func (s *Server) findPair(w http.ResponseWriter, r *http.Request) {
 	key := r.PathValue("key")
 
 	v, ok := s.store.GetOnePair(key)
@@ -83,7 +83,7 @@ func (s *Server) FindPair(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(pair)
 }
 
-func (s *Server) DeletePair(w http.ResponseWriter, r *http.Request) {
+func (s *Server) deletePair(w http.ResponseWriter, r *http.Request) {
 	key := r.PathValue("key")
 
 	ok := s.store.DeletePair(key)
@@ -102,7 +102,7 @@ func (s *Server) countRequests(next http.Handler) http.Handler {
 	})
 }
 
-func (s *Server) CheckStats(w http.ResponseWriter, r *http.Request) {
+func (s *Server) checkStats(w http.ResponseWriter, r *http.Request) {
 	resp := model.StatsResponse{
 		Requests:      s.requests,
 		Keys:          int64(len(s.store.GetAllPairs())),
