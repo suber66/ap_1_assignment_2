@@ -22,3 +22,11 @@ func (s Store) GetOnePair(key string) (string, bool) {
 	v, ok := s.pairs[key]
 	return v, ok
 }
+
+func (s Store) DeletePair(key string) bool {
+	_, ok := s.pairs[key]
+	if ok {
+		delete(s.pairs, key)
+	}
+	return ok
+}
