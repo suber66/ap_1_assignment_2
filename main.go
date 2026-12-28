@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"os/signal"
 	"sync"
@@ -33,7 +35,10 @@ func main() {
 
 	go func() {
 		fmt.Println("Server running on http://localhost:8080/")
-		httpServer.ListenAndServe()
+		err := httpServer.ListenAndServe()
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("HTTP server error: %v", err)
+		}
 	}()
 
 	<-ctx.Done()
@@ -44,7 +49,7 @@ func main() {
 
 	err := httpServer.Shutdown(shutdownCtx)
 	if err != nil {
-		fmt.Println("HTTP server forced shutdown", err)
+		fmt.Println("HTTP server forced shutdown:", err)
 	}
 
 	wg.Wait()
