@@ -8,6 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"syscall"
+	"time"
 
 	"github.com/suber66/ap_1_assignment_2/internal/server"
 	"github.com/suber66/ap_1_assignment_2/internal/store"
@@ -25,12 +26,27 @@ func main() {
 	wg.Add(1)
 	worker.Worker(&wg, ctx, store, &req)
 
+	httpServer := &http.Server{
+		Addr:    ":8080",
+		Handler: server,
+	}
+
 	go func() {
 		fmt.Println("Server running on http://localhost:8080/")
-		http.ListenAndServe(":8080", server)
+		httpServer.ListenAndServe()
 	}()
 
 	<-ctx.Done()
+	fmt.Println("Stopping processes")
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	err := httpServer.Shutdown(shutdownCtx)
+	if err != nil {
+		fmt.Println("HTTP server forced shutdown", err)
+	}
+
 	wg.Wait()
-	fmt.Println("Stopped")
+	fmt.Println("Fully stopped")
 }
