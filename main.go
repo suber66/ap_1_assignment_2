@@ -4,7 +4,10 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"os/signal"
+	"sync"
 	"sync/atomic"
+	"syscall"
 
 	"github.com/suber66/ap_1_assignment_2/internal/server"
 	"github.com/suber66/ap_1_assignment_2/internal/store"
@@ -16,8 +19,11 @@ func main() {
 	store := store.New()
 	server := server.New(store, &req)
 
-	ctx := context.Background()
-	worker.Worker(ctx, store, &req)
+	var wg sync.WaitGroup
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	wg.Add(1)
+	worker.Worker(&wg, ctx, store, &req)
 
 	go func() {
 		fmt.Println("Server running on http://localhost:8080/")
@@ -25,5 +31,6 @@ func main() {
 	}()
 
 	<-ctx.Done()
+	wg.Wait()
 	fmt.Println("Stopped")
 }

@@ -3,16 +3,18 @@ package worker
 import (
 	"context"
 	"fmt"
+	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/suber66/ap_1_assignment_2/internal/store"
 )
 
-func Worker(ctx context.Context, s *store.Store, requests *atomic.Int64) {
+func Worker(wg *sync.WaitGroup, ctx context.Context, s *store.Store, requests *atomic.Int64) {
 	ticker := time.NewTicker(5 * time.Second)
 
 	go func() {
+		defer wg.Done()
 		defer ticker.Stop()
 
 		for {
