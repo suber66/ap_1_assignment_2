@@ -56,8 +56,8 @@ func (s *Server) createPair(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getPairs(w http.ResponseWriter, r *http.Request) {
-	list := make([]model.Json, 0, len(s.store.GetAllPairs()))
-	for k, v := range s.store.GetAllPairs() {
+	list := make([]model.Json, 0, len(s.store.Snapshot()))
+	for k, v := range s.store.Snapshot() {
 		list = append(list, model.Json{Key: k, Value: v})
 	}
 
@@ -68,7 +68,7 @@ func (s *Server) getPairs(w http.ResponseWriter, r *http.Request) {
 func (s *Server) findPair(w http.ResponseWriter, r *http.Request) {
 	key := r.PathValue("key")
 
-	v, ok := s.store.GetOnePair(key)
+	v, ok := s.store.Get(key)
 	if !ok {
 		http.Error(w, "Can't find pair", http.StatusNotFound)
 		return
@@ -86,7 +86,7 @@ func (s *Server) findPair(w http.ResponseWriter, r *http.Request) {
 func (s *Server) deletePair(w http.ResponseWriter, r *http.Request) {
 	key := r.PathValue("key")
 
-	ok := s.store.DeletePair(key)
+	ok := s.store.Delete(key)
 	if !ok {
 		http.Error(w, "Can't find pair", http.StatusNotFound)
 		return
@@ -105,7 +105,7 @@ func (s *Server) countRequests(next http.Handler) http.Handler {
 func (s *Server) checkStats(w http.ResponseWriter, r *http.Request) {
 	resp := model.StatsResponse{
 		Requests:      s.requests,
-		Keys:          int64(len(s.store.GetAllPairs())),
+		Keys:          int64(len(s.store.Snapshot())),
 		UptimeSeconds: int64(time.Since(s.startedAt).Seconds()),
 	}
 	w.Header().Set("Content-Type", "application/json")
