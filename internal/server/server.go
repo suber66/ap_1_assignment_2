@@ -11,14 +11,14 @@ import (
 )
 
 type Server struct {
-	store     *store.Store
+	store     *store.Store[string, string]
 	mux       *http.ServeMux
 	requests  *atomic.Int64
 	handler   http.Handler
 	startedAt time.Time
 }
 
-func New(s *store.Store, req *atomic.Int64) *Server {
+func New(s *store.Store[string, string], req *atomic.Int64) *Server {
 	server := &Server{
 		store:     s,
 		requests:  req,

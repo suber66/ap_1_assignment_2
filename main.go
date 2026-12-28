@@ -19,7 +19,7 @@ import (
 
 func main() {
 	var req atomic.Int64
-	store := store.New()
+	store := store.New[string, string]()
 	server := server.New(store, &req)
 
 	var wg sync.WaitGroup
