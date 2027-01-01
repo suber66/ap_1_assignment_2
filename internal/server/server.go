@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -50,6 +51,11 @@ func (s *Server) createPair(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if strings.TrimSpace(pair.Key) == "" || strings.TrimSpace(pair.Value) == "" {
+		http.Error(w, "Missing key or value", http.StatusBadRequest)
+		return
+	}
+
 	s.store.Set(pair.Key, pair.Value)
 
 	w.Header().Set("Content-Type", "application/json")
@@ -58,11 +64,7 @@ func (s *Server) createPair(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getPairs(w http.ResponseWriter, r *http.Request) {
-	list := make([]model.Json, 0, len(s.store.Snapshot()))
-
-	for k, v := range s.store.Snapshot() {
-		list = append(list, model.Json{Key: k, Value: v})
-	}
+	list := s.store.Snapshot()
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(list)
@@ -73,7 +75,9 @@ func (s *Server) findPair(w http.ResponseWriter, r *http.Request) {
 
 	v, ok := s.store.Get(key)
 	if !ok {
-		http.Error(w, "Can't find pair", http.StatusNotFound)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(map[string]string{"error": "Can't find pair"})
 		return
 	}
 
@@ -91,7 +95,9 @@ func (s *Server) deletePair(w http.ResponseWriter, r *http.Request) {
 
 	ok := s.store.Delete(key)
 	if !ok {
-		http.Error(w, "Can't find pair", http.StatusNotFound)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusNotFound)
+		json.NewEncoder(w).Encode(map[string]string{"error": "Can't find pair"})
 		return
 	}
 
