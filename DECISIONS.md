@@ -71,11 +71,11 @@ Dias, SE-2533. Reviewer: Tamerlan.
 
 ### Fix before Sunday 23:59
 
-- [ ] H1 – POST without a value: want 400, got 201 {"key":"chk489600-b","value":""}; POST with an empty key: want 400, got 201 {"key":"","value":"v"} _(Checker)_
-- [ ] H2 – GET /data is one object with all pairs: want 200 and "chk489600-a":"v1" inside, got 200 [{"key":"chk489600-a","value":"v1"},{"key":"chk489600-b","value":""},{... _(Checker)_
-- [ ] H3 – the 404 is one JSON value too: want one JSON value, application/json, got "text/plain; charset=utf-8" 404 Can't find pair _(Checker)_
-- [ ] C3 – 400 and 404, both counted: curl -i -d '{"key":"k2"}' localhost:8080/data - got 201, everything else is ok _(Official check by Tamerlan)_
-- [ ] H1 – doesn't check for valid json _(Official check by Tamerlan)_
+- [x] H1 – POST without a value: want 400, got 201 {"key":"chk489600-b","value":""}; POST with an empty key: want 400, got 201 {"key":"","value":"v"} _(Checker)_
+- [x] H2 – GET /data is one object with all pairs: want 200 and "chk489600-a":"v1" inside, got 200 [{"key":"chk489600-a","value":"v1"},{"key":"chk489600-b","value":""},{... _(Checker)_
+- [x] H3 – the 404 is one JSON value too: want one JSON value, application/json, got "text/plain; charset=utf-8" 404 Can't find pair _(Checker)_
+- [x] C3 – 400 and 404, both counted: curl -i -d '{"key":"k2"}' localhost:8080/data - got 201, everything else is ok _(Official check by Tamerlan)_
+- [x] H1 – doesn't check for valid json _(Official check by Tamerlan)_
 
 ### Ping-pong cards I answered
 
